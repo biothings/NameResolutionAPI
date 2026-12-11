@@ -1,0 +1,16 @@
+# Build-context allow-list for docker/Dockerfile.release.
+# BuildKit uses this file instead of .dockerignore when building with that Dockerfile.
+# Patterns apply in order and later ones win, so the final exclusions also cover the allowed directories.
+
+*
+!pyproject.toml
+!README.md
+!LICENSE
+!src
+!docker/configuration/config.json
+!docker/configuration/supervisord.conf
+!docker/configuration/Caddyfile
+**/__pycache__
+**/*.pyc
+**/*.egg-info
+**/.DS_Store
