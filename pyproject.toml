@@ -14,7 +14,7 @@ exclude = ["tests*"]  # exclude packages matching these glob patterns
 namespaces = false  # to disable scanning PEP 420 namespaces (true by default)
 
 [tool.setuptools.package-data]
-nodenorm = ["*.json"]
+nameres = ["config/*.json", "webapp/**/*"]
 
 [project]
 name = "nameresolution"
