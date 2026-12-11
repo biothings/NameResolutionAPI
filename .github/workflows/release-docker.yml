@@ -10,6 +10,7 @@ on:
     paths:
       - .github/workflows/release-docker.yml
       - 'docker/**'
+      - pyproject.toml
   release:
     types: [published]
 
@@ -56,6 +57,25 @@ jobs:
             printf '::error::Image contains commit %s. Expected %s.\n' "$built_revision" "$GITHUB_SHA"
             exit 1
           fi
+
+      - name: Verify packaged runtime files
+        shell: bash
+        run: |
+          docker run --rm -i --network none \
+            --entrypoint /home/nameres/venv/bin/python nameres:workflow-validation - <<'PY'
+          from importlib.resources import files
+
+          package = files("nameres")
+          runtime_files = (
+              "config/config.default.json",
+              "webapp/index.html",
+              "webapp/openapi.json",
+              "webapp/swaggerui/swagger-ui-bundle.js",
+          )
+          for path in runtime_files:
+              if not package.joinpath(path).is_file():
+                  raise SystemExit(f"Missing packaged runtime file: {path}")
+          PY
 
   build-and-push:
     if: github.event_name == 'release'
