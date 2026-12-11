@@ -5,16 +5,64 @@ name: Release Docker Image
 # Tags: the release tag (v1.2.3), plus 1.2.3 and 1.2 when the tag is valid semver.
 
 on:
+  push:
+    branches: ['**']
+    paths:
+      - .github/workflows/release-docker.yml
+      - 'docker/**'
   release:
     types: [published]
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
-  build-and-push:
+  validate-build:
+    name: Validate Docker build
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    steps:
+      - name: Check out the pushed commit
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Record the checked-out commit
+        id: revision
+        shell: bash
+        run: |
+          commit=$(git rev-parse HEAD)
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build the release image locally
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile.release
+          build-args: GIT_COMMIT=${{ steps.revision.outputs.commit }}
+          load: true
+          push: false
+          tags: nameres:workflow-validation
+
+      - name: Verify the image revision
+        shell: bash
+        run: |
+          built_revision=$(docker run --rm --network none --entrypoint /bin/cat \
+            nameres:workflow-validation /home/nameres/configuration/version.txt)
+          if [[ "$built_revision" != "$GITHUB_SHA" ]]; then
+            printf '::error::Image contains commit %s. Expected %s.\n' "$built_revision" "$GITHUB_SHA"
+            exit 1
+          fi
+
+  build-and-push:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
 
