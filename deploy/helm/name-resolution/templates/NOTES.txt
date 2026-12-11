@@ -1,0 +1,7 @@
+{{- if .Values.ingress.enabled }}
+NameRes is exposed at https://{{ .Values.ingress.host }}
+{{- else }}
+NameRes is reachable inside the cluster at http://{{ include "name-resolution.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}
+To try it from your machine:
+  kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "name-resolution.fullname" . }} 8080:{{ .Values.service.port }}
+{{- end }}

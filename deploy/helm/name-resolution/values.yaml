@@ -1,0 +1,93 @@
+# Default values for name-resolution (NameResolutionAPI).
+# Settings that differ per environment (hostname, ALB tags and security group, ncats labels)
+# are empty here and set in the values file of each environment.
+
+# Fixed resource names, independent of the release name.
+fullnameOverride: "name-resolution"
+
+deployment:
+  replicaCount: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      # Replace pods one at a time: an old pod stops before its replacement starts.
+      maxUnavailable: 1
+      maxSurge: 0
+
+image:
+  repository: ghcr.io/biothings/nameresolutionapi
+  pullPolicy: Always
+  # Empty means the chart appVersion. Pin an explicit tag in each environment's values file.
+  tag: ""
+
+containers:
+  name: name-resolution
+  port: 8000
+  # Rendered as environment variables only when set. The service reads its settings from the
+  # config.json in the image, not from the environment, so these currently have no effect.
+  es_host: ""
+  OPENTELEMETRY_ENABLED_VALUE: ""
+  OPENTELEMETRY_JAEGER_HOST_VALUE: ""
+  OPENTELEMETRY_JAEGER_PORT_VALUE: ""
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  # Disabled by default: a rule without a host matches every host on the ALB.
+  # Set `enabled` and `host` together.
+  enabled: false
+  host: ""
+  annotations:
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    # Per environment: alb.ingress.kubernetes.io/tags (Name=<host>,Environment=<env>)
+    # and alb.ingress.kubernetes.io/security-groups.
+    alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS-1-2-Ext-2018-06
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS":443}]'
+    alb.ingress.kubernetes.io/actions.ssl-redirect: '{"Type": "redirect", "RedirectConfig": { "Protocol": "HTTPS", "Port": "443", "StatusCode": "HTTP_301"}}'
+    alb.ingress.kubernetes.io/success-codes: '200'
+    alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=600
+
+# Deployment-metadata labels. Set the empty ones per environment.
+ncats:
+  labels:
+    gov.nih.ncats.appenv: ""
+    gov.nih.ncats.appname: bte-name-resolution
+    gov.nih.ncats.appentry: ""
+    gov.nih.ncats.appentrytype: https
+    gov.nih.ncats.appentryport: tcp
+    gov.nih.ncats.appconnnum: '1'
+    gov.nih.ncats.appconn1host: ""
+    gov.nih.ncats.appconn1port: ""
+
+# Allow scheduling onto nodes tainted transltr=bte.
+tolerations:
+- key      : "transltr"
+  value    : "bte"
+  operator : "Equal"
+  effect   : "NoSchedule"
+
+affinity:
+  # Require nodes labeled application=bte.
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: application
+          operator: In
+          values:
+          - bte
+  # Intended: at most one pod per node. The selector matches app.kubernetes.io/name=bte, which no
+  # pod of this chart carries, so the rule currently has no effect.
+  podAntiAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+    - labelSelector:
+        matchExpressions:
+        - key: app.kubernetes.io/name
+          operator: In
+          values:
+          - bte
+      topologyKey: "kubernetes.io/hostname"

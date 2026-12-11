@@ -1,0 +1,10 @@
+apiVersion: v2
+name: name-resolution
+description: A Helm chart for NameResolutionAPI (NameRes)
+type: application
+
+# Chart version (SemVer). Bump it with every chart change: a published version is never replaced.
+version: 0.1.0
+
+# Default image tag, used when image.tag is empty (a tag of ghcr.io/biothings/nameresolutionapi).
+appVersion: "0.1.0"

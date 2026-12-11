@@ -1,0 +1,6 @@
+# Patterns excluded from the packaged chart.
+.DS_Store
+.git/
+*.swp
+*.bak
+*.tmp
