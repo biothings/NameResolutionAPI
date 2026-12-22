@@ -9,8 +9,8 @@ spec:
     type: {{ .Values.deployment.strategy.type }}
     {{- if eq .Values.deployment.strategy.type "RollingUpdate" }}
     rollingUpdate:
-      maxUnavailable: {{ .Values.deployment.strategy.rollingUpdate.maxUnavailable | default 1 }}
-      maxSurge: {{ .Values.deployment.strategy.rollingUpdate.maxSurge | default 1 }}
+      maxUnavailable: {{ .Values.deployment.strategy.rollingUpdate.maxUnavailable }}
+      maxSurge: {{ .Values.deployment.strategy.rollingUpdate.maxSurge }}
     {{- end }}
   replicas: {{ .Values.deployment.replicaCount }}
   selector:
@@ -50,30 +50,30 @@ spec:
             - name: http
               containerPort: {{ .Values.containers.port }}
               protocol: TCP
-          # Allows up to 160 s (10 s delay + 5 x 30 s) for /status to answer; the other probes wait for it.
+          # Allows up to 160 s (10 s delay + 5 x 30 s) for the startup path to answer; the other probes wait for it.
           startupProbe:
             httpGet:
-              path: /status
+              path: {{ .Values.probes.startup.path }}
               port: {{ .Values.containers.port }}
             initialDelaySeconds: 10
             periodSeconds: 30
             timeoutSeconds: 15
             successThreshold: 1
             failureThreshold: 5
-          # Withholds traffic until /status succeeds.
+          # Withholds traffic until the readiness path succeeds.
           readinessProbe:
             httpGet:
-              path: /status
+              path: {{ .Values.probes.readiness.path }}
               port: {{ .Values.containers.port }}
             initialDelaySeconds: 30
             periodSeconds: 60
             timeoutSeconds: 30
             successThreshold: 1
             failureThreshold: 3
-          # Restarts the container after 3 consecutive /status failures.
+          # Restarts the container after 3 consecutive failures.
           livenessProbe:
             httpGet:
-              path: /status
+              path: {{ .Values.probes.liveness.path }}
               port: {{ .Values.containers.port }}
             initialDelaySeconds: 30
             periodSeconds: 60

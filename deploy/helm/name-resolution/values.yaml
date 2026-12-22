@@ -10,9 +10,9 @@ deployment:
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      # Replace pods one at a time: an old pod stops before its replacement starts.
+      # Pods that may be unavailable / created above replicaCount during a rollout. 0 is honored.
       maxUnavailable: 1
-      maxSurge: 0
+      maxSurge: 1
 
 image:
   repository: ghcr.io/biothings/nameresolutionapi
@@ -29,6 +29,16 @@ containers:
   OPENTELEMETRY_ENABLED_VALUE: ""
   OPENTELEMETRY_JAEGER_HOST_VALUE: ""
   OPENTELEMETRY_JAEGER_PORT_VALUE: ""
+
+# HTTP paths probed on the container port.
+probes:
+  startup:
+    path: /status
+  readiness:
+    path: /status
+  liveness:
+    # Answers without querying Elasticsearch, so an Elasticsearch outage does not restart the pod.
+    path: /version
 
 service:
   type: ClusterIP
